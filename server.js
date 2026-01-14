@@ -6,6 +6,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+app.use(express.text());
 
 const sessions = {}; // { userid: username }
 const messages = []; // [{ id, text, username, timestamp }]
@@ -49,9 +50,17 @@ app.get('/messages', requireAuth, (req, res) => {
 });
 
 app.post('/messages', requireAuth, (req, res) => {
-  const { text } = req.body;
+  // Support both JSON { "text": "..." } and plain text body
+  let text;
+  if (typeof req.body === 'string') {
+    // Plain text body
+    text = req.body;
+  } else if (req.body && req.body.text) {
+    // JSON body with text field
+    text = req.body.text;
+  }
 
-  if (!text) {
+  if (!text || text.trim() === '') {
     return res.status(400).json({ error: 'Le champ text est requis dans le body' });
   }
 
